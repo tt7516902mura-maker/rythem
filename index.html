@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>生活リズム ランダム生成</title>
+<style>
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:#f7f7f8;
+    color:#1a1a1a;
+    font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;
+    padding:24px 16px 60px;
+    display:flex;
+    justify-content:center;
+  }
+  .card{width:100%;max-width:400px;}
+  h1{font-size:19px;margin:0 0 20px;}
+
+  .field{margin-bottom:18px;}
+  label{
+    display:block;
+    font-size:13px;
+    font-weight:600;
+    margin-bottom:6px;
+    color:#444;
+  }
+  .range{display:flex;align-items:center;gap:8px;}
+  input[type=time], input[type=number]{
+    flex:1;
+    border:1px solid #d5d5d8;
+    border-radius:8px;
+    padding:9px 8px;
+    font-size:14px;
+    background:#fff;
+  }
+  .range span{color:#999;font-size:13px;}
+  .note{font-size:11px;color:#888;margin-top:4px;}
+
+  button{
+    width:100%;
+    margin-top:8px;
+    padding:13px;
+    border:none;
+    border-radius:8px;
+    background:#1a1a1a;
+    color:#fff;
+    font-size:15px;
+    font-weight:600;
+    cursor:pointer;
+  }
+  button:active{opacity:0.85;}
+
+  table{
+    width:100%;
+    margin-top:20px;
+    border-collapse:collapse;
+    font-size:14px;
+    display:none;
+  }
+  th,td{
+    padding:8px 6px;
+    text-align:center;
+    border-bottom:1px solid #e5e5e8;
+  }
+  th{color:#888;font-weight:600;font-size:12px;}
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>生活リズム ランダム生成</h1>
+
+  <div class="field">
+    <label>起床時間の範囲</label>
+    <div class="range">
+      <input type="time" id="wakeStart" value="06:00">
+      <span>〜</span>
+      <input type="time" id="wakeEnd" value="09:00">
+    </div>
+  </div>
+
+  <div class="field">
+    <label>就寝時間の範囲</label>
+    <div class="range">
+      <input type="time" id="bedStart" value="22:00">
+      <span>〜</span>
+      <input type="time" id="bedEnd" value="01:00">
+    </div>
+    <div class="note">日をまたぐ場合は終了側を開始側より早い時刻にしてください(例 22:00〜1:00)</div>
+  </div>
+
+  <div class="field">
+    <label>スクリーンタイムの範囲</label>
+    <div class="range">
+      <input type="time" step="1" id="screenStart" value="01:30:00">
+      <span>〜</span>
+      <input type="time" step="1" id="screenEnd" value="04:00:00">
+    </div>
+  </div>
+
+  <div class="field">
+    <label>個数</label>
+    <input type="number" id="setCount" min="1" max="100" value="1">
+  </div>
+
+  <button id="genBtn">ランダム生成</button>
+
+  <table id="resultTable">
+    <thead>
+      <tr><th>No</th><th>起床</th><th>就寝</th><th>画面時間</th></tr>
+    </thead>
+    <tbody id="resultBody"></tbody>
+  </table>
+</div>
+
+<script>
+function toMinutes(hhmm){
+  const [h,m] = hhmm.split(':').map(Number);
+  return h*60+m;
+}
+function toSeconds(hhmmss){
+  const [h,m,s] = hhmmss.split(':').map(Number);
+  return h*3600+(m||0)*60+(s||0);
+}
+function fmtMinutes(total){
+  total = ((total % 1440)+1440)%1440;
+  return String(Math.floor(total/60)).padStart(2,'0')+':'+String(total%60).padStart(2,'0');
+}
+function fmtSeconds(total){
+  total = ((total % 86400)+86400)%86400;
+  const h = Math.floor(total/3600), m = Math.floor((total%3600)/60), s = total%60;
+  return [h,m,s].map(v=>String(v).padStart(2,'0')).join(':');
+}
+function randomTime(startStr,endStr){
+  let start = toMinutes(startStr), end = toMinutes(endStr);
+  if(end < start) end += 1440;
+  return fmtMinutes(start + Math.floor(Math.random()*(end-start+1)));
+}
+function randomDuration(startStr,endStr){
+  let start = toSeconds(startStr), end = toSeconds(endStr);
+  if(end < start) end += 86400;
+  return fmtSeconds(start + Math.floor(Math.random()*(end-start+1)));
+}
+
+document.getElementById('genBtn').addEventListener('click', ()=>{
+  const wakeStart = document.getElementById('wakeStart').value || '06:00';
+  const wakeEnd = document.getElementById('wakeEnd').value || '09:00';
+  const bedStart = document.getElementById('bedStart').value || '22:00';
+  const bedEnd = document.getElementById('bedEnd').value || '01:00';
+  const screenStart = document.getElementById('screenStart').value || '01:30:00';
+  const screenEnd = document.getElementById('screenEnd').value || '04:00:00';
+  let count = parseInt(document.getElementById('setCount').value, 10);
+  if(!count || count < 1) count = 1;
+  if(count > 100) count = 100;
+
+  const body = document.getElementById('resultBody');
+  body.innerHTML = '';
+  for(let i=1;i<=count;i++){
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${i}</td><td>${randomTime(wakeStart,wakeEnd)}</td><td>${randomTime(bedStart,bedEnd)}</td><td>${randomDuration(screenStart,screenEnd)}</td>`;
+    body.appendChild(tr);
+  }
+  document.getElementById('resultTable').style.display = 'table';
+});
+</script>
+</body>
+</html>
